@@ -11,6 +11,9 @@ export async function POST(request: NextRequest) {
       const formData = await request.formData();
       const file = formData.get("file");
       const prefix = String(formData.get("prefix") ?? "slip");
+      const customerName = String(formData.get("customerName") ?? "");
+      const customerId = String(formData.get("customerId") ?? "") || null;
+      const orderId = String(formData.get("orderId") ?? "") || null;
       if (!(file instanceof File)) {
         return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
       }
@@ -24,7 +27,8 @@ export async function POST(request: NextRequest) {
       const saved = await saveUploadedBuffer(
         buffer,
         file.type || "image/jpeg",
-        prefix
+        prefix,
+        { customerName, customerId, orderId }
       );
       return NextResponse.json({ url: saved.url, filename: saved.filename });
     }
@@ -32,6 +36,9 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as {
       dataUrl?: string;
       prefix?: string;
+      customerName?: string;
+      customerId?: number | string | null;
+      orderId?: number | string | null;
     };
     const dataUrl = body.dataUrl ?? "";
     const match = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(dataUrl);
@@ -52,7 +59,12 @@ export async function POST(request: NextRequest) {
     const saved = await saveUploadedBuffer(
       buffer,
       mimeType,
-      body.prefix ?? "sketch"
+      body.prefix ?? "sketch",
+      {
+        customerName: body.customerName,
+        customerId: body.customerId,
+        orderId: body.orderId,
+      }
     );
     return NextResponse.json({ url: saved.url, filename: saved.filename });
   } catch (error) {

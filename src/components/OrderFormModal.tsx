@@ -310,6 +310,12 @@ export default function OrderFormModal({
       const formData = new FormData();
       formData.append("file", file);
       formData.append("prefix", "fabric");
+      formData.append("customerName", customerName);
+      formData.append("customerId", String(selectedCustomerId ?? ""));
+      formData.append(
+        "orderId",
+        String(editingOrder?.id ?? serialNo)
+      );
       const res = await fetch("/api/upload", {
         method: "POST",
         body: formData,
@@ -444,6 +450,9 @@ export default function OrderFormModal({
               <div className="space-y-4 lg:col-span-5 lg:sticky lg:top-0 lg:self-start">
                 <SlipCaptureViewer
                   slipPhotoUrl={slipPhotoUrl}
+                  customerName={customerName}
+                  customerId={selectedCustomerId}
+                  orderId={editingOrder?.id ?? serialNo}
                   ocrConfidence={ocrConfidence}
                   verifiedBy={verifiedBy}
                   uncertainFields={uncertainFields}
@@ -1108,6 +1117,9 @@ export default function OrderFormModal({
       {sketchOpen && (
         <NecklineSketchModal
           open={sketchOpen}
+          customerName={customerName}
+          customerId={selectedCustomerId}
+          orderId={editingOrder?.id ?? serialNo}
           onClose={() => setSketchOpen(false)}
           onSaveSketch={(url, label) =>
             setDesignPhotos((prev) => [

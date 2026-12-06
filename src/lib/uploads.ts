@@ -3,8 +3,6 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
-import crypto from "node:crypto";
-
 const MIME_EXTENSIONS: Record<string, string> = {
   "image/jpeg": ".jpg",
   "image/jpg": ".jpg",
@@ -21,6 +19,12 @@ const EXTENSION_MIMES: Record<string, string> = {
   ".webp": "image/webp",
   ".heic": "image/heic",
   ".heif": "image/heif",
+};
+
+const UPLOAD_SUFFIXES: Record<string, string> = {
+  slip: "slip",
+  sketch: "sketch",
+  fabric: "cloth",
 };
 
 type S3Configuration = {
@@ -60,12 +64,37 @@ function getS3(): { client: S3Client; config: S3Configuration } {
 export async function saveUploadedBuffer(
   buffer: Buffer,
   mimeType: string,
-  prefix = "slip"
+  uploadType = "slip",
+  metadata?: {
+    customerName?: string;
+    customerId?: number | string | null;
+    orderId?: number | string | null;
+  }
 ): Promise<{ filename: string; url: string }> {
-  const safePrefix =
-    prefix.replace(/[^a-z0-9_-]/gi, "").toLowerCase() || "file";
   const ext = MIME_EXTENSIONS[mimeType.toLowerCase()] ?? ".png";
-  const filename = `${safePrefix}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
+  const safeCustomerName =
+    metadata?.customerName
+      ?.trim()
+      .replace(/[^\p{L}\p{N}_-]+/gu, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 80) || "customer";
+  const customerId =
+    metadata?.customerId !== null &&
+    metadata?.customerId !== undefined &&
+    String(metadata.customerId).trim()
+      ? String(metadata.customerId).trim()
+      : "0";
+  const orderId =
+    metadata?.orderId !== null &&
+    metadata?.orderId !== undefined &&
+    String(metadata.orderId).trim()
+      ? String(metadata.orderId).trim()
+      : "0";
+  const safeCustomerId = customerId.replace(/[^A-Za-z0-9_-]/g, "_");
+  const safeOrderId = orderId.replace(/[^A-Za-z0-9_-]/g, "_");
+  const safeUploadSuffix =
+    UPLOAD_SUFFIXES[uploadType.trim().toLowerCase()] ?? "image";
+  const filename = `${safeCustomerName}_${safeCustomerId}_${safeOrderId}_${safeUploadSuffix}${ext}`;
   const { client, config } = getS3();
   await client.send(
     new PutObjectCommand({
@@ -84,7 +113,7 @@ export async function getUploadedFile(
 ): Promise<UploadedFile | null> {
   if (
     segments.length !== 1 ||
-    !/^[a-zA-Z0-9._-]+$/.test(segments[0])
+    !/^[\p{L}\p{N}._-]+$/u.test(segments[0])
   ) {
     return null;
   }

@@ -23,6 +23,9 @@ import {
 
 interface SlipCaptureViewerProps {
   slipPhotoUrl: string;
+  customerName: string;
+  customerId: number | null;
+  orderId: number | string | null;
   ocrConfidence: OcrVerificationStatus;
   verifiedBy: string;
   uncertainFields: string[];
@@ -40,6 +43,9 @@ interface SlipCaptureViewerProps {
 
 export default function SlipCaptureViewer({
   slipPhotoUrl,
+  customerName,
+  customerId,
+  orderId,
   ocrConfidence,
   verifiedBy,
   uncertainFields,
@@ -75,6 +81,9 @@ export default function SlipCaptureViewer({
       const formData = new FormData();
       formData.append("file", file);
       formData.append("prefix", "slip");
+      formData.append("customerName", customerName);
+      formData.append("customerId", String(customerId ?? ""));
+      formData.append("orderId", String(orderId ?? ""));
       const res = await fetch("/api/upload", {
         method: "POST",
         body: formData,
@@ -148,7 +157,13 @@ export default function SlipCaptureViewer({
       const res = await fetch("/api/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataUrl, prefix: "slip" }),
+        body: JSON.stringify({
+          dataUrl,
+          prefix: "slip",
+          customerName,
+          customerId,
+          orderId,
+        }),
       });
       const json = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !json.url) {

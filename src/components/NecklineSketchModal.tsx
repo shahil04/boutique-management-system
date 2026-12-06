@@ -5,6 +5,9 @@ import { Eraser, PenTool, RotateCcw, Save, X } from "lucide-react";
 
 interface NecklineSketchModalProps {
   open: boolean;
+  customerName: string;
+  customerId: number | null;
+  orderId: number | string | null;
   onClose: () => void;
   onSaveSketch: (url: string, label: string) => void;
 }
@@ -18,6 +21,9 @@ const NECK_TEMPLATES = [
 
 export default function NecklineSketchModal({
   open,
+  customerName,
+  customerId,
+  orderId,
   onClose,
   onSaveSketch,
 }: NecklineSketchModalProps) {
@@ -129,7 +135,13 @@ export default function NecklineSketchModal({
       const res = await fetch("/api/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataUrl, prefix: "sketch" }),
+        body: JSON.stringify({
+          dataUrl,
+          prefix: "sketch",
+          customerName,
+          customerId,
+          orderId,
+        }),
       });
       const json = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !json.url) {
