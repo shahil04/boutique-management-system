@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOrderById, getSettings } from "@/lib/db";
 import { normalizeIndianPhone } from "@/lib/types";
+import {
+  authenticateApiRequest,
+  isSameOriginMutation,
+  rejectCrossOriginMutation,
+} from "@/lib/authorization";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const GRAPH_API_BASE = "https://graph.facebook.com";
@@ -36,10 +41,9 @@ async function readMetaResponse(response: Response): Promise<MetaResponse> {
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== request.nextUrl.origin) {
-    return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
-  }
+  const authError = await authenticateApiRequest();
+  if (authError) return authError;
+  if (!isSameOriginMutation(request)) return rejectCrossOriginMutation();
 
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > MAX_PDF_BYTES + 64 * 1024) {

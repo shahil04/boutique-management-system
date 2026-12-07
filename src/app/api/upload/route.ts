@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveUploadedBuffer } from "@/lib/uploads";
+import {
+  authenticateApiRequest,
+  isSameOriginMutation,
+  rejectCrossOriginMutation,
+} from "@/lib/authorization";
 
 const MAX_BYTES = 12 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
   try {
+    const authError = await authenticateApiRequest();
+    if (authError) return authError;
+    if (!isSameOriginMutation(request)) return rejectCrossOriginMutation();
     const contentType = request.headers.get("content-type") ?? "";
 
     if (contentType.includes("multipart/form-data")) {

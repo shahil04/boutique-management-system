@@ -42,6 +42,7 @@ interface BoutiqueAppProps {
   initialSettings: ShopSettings;
   initialNextSerialNo: string;
   hasEnvGeminiKey: boolean;
+  signOutAction: () => Promise<void>;
 }
 
 type ActiveTab = "orders" | "customers" | "settings";
@@ -70,6 +71,7 @@ export default function BoutiqueApp({
   initialSettings,
   initialNextSerialNo,
   hasEnvGeminiKey,
+  signOutAction,
 }: BoutiqueAppProps) {
   const [orders, setOrders] = useState<BoutiqueOrder[]>(initialOrders);
   const [customers, setCustomers] =
@@ -353,15 +355,25 @@ export default function BoutiqueApp({
             </button>
           </nav>
 
-          <button
-            type="button"
-            onClick={openNewOrder}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#5b1e31] px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#471625] sm:px-4 sm:text-sm"
-          >
-            <Camera className="h-4 w-4" />
-            <span className="sm:hidden">New Order</span>
-            <span className="hidden sm:inline">New Slip / Order</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openNewOrder}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#5b1e31] px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#471625] sm:px-4 sm:text-sm"
+            >
+              <Camera className="h-4 w-4" />
+              <span className="sm:hidden">New Order</span>
+              <span className="hidden sm:inline">New Slip / Order</span>
+            </button>
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                className="min-h-10 rounded-xl border border-[#e6ddd0] bg-white px-2.5 py-2 text-xs font-semibold text-[#6d6265] hover:bg-[#faf7f2] sm:px-3"
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
 

@@ -1,5 +1,10 @@
 import { connection, NextRequest, NextResponse } from "next/server";
 import { getCustomerById, updateCustomer } from "@/lib/db";
+import {
+  authenticateApiRequest,
+  isSameOriginMutation,
+  rejectCrossOriginMutation,
+} from "@/lib/authorization";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -11,6 +16,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   }
 
   await connection();
+  const authError = await authenticateApiRequest();
+  if (authError) return authError;
   try {
     const customer = await getCustomerById(numId);
     if (!customer) {
@@ -27,6 +34,9 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const authError = await authenticateApiRequest();
+  if (authError) return authError;
+  if (!isSameOriginMutation(request)) return rejectCrossOriginMutation();
   const { id } = await context.params;
   const numId = Number(id);
   if (!Number.isInteger(numId) || numId <= 0) {

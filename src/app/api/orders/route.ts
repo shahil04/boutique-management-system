@@ -5,10 +5,17 @@ import {
   listOrders,
 } from "@/lib/db";
 import { OrderInput } from "@/lib/types";
+import {
+  authenticateApiRequest,
+  isSameOriginMutation,
+  rejectCrossOriginMutation,
+} from "@/lib/authorization";
 
 export async function GET(request: NextRequest) {
   await connection();
   try {
+    const authError = await authenticateApiRequest();
+    if (authError) return authError;
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q") ?? undefined;
     const status = searchParams.get("status") ?? undefined;
@@ -28,6 +35,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const authError = await authenticateApiRequest();
+    if (authError) return authError;
+    if (!isSameOriginMutation(request)) return rejectCrossOriginMutation();
     const body = (await request.json()) as Partial<OrderInput>;
     if (!body.serial_no?.trim() || !body.customer_name?.trim() || !body.phone?.trim()) {
       return NextResponse.json(

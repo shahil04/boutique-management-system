@@ -1,5 +1,7 @@
 # S3 Setup Guide for BoutiqueFlow
 
+> For the current single-business login and AWS configuration, see [setup_tenent.md](./setup_tenent.md). This guide covers creating the private image bucket.
+
 This guide creates the private AWS S3 bucket used to store uploaded slip, design, and customer images.
 
 The BoutiqueFlow S3 bucket name is:

@@ -7,9 +7,12 @@ import {
   listCustomers,
   listOrders,
 } from "@/lib/db";
+import { signOut } from "@/auth";
+import { requireAuthenticatedPage } from "@/lib/authorization";
 
 async function BoutiqueWorkspaceLoader() {
   await connection();
+  await requireAuthenticatedPage();
   const [orders, customers, settings, nextSerialNo] = await Promise.all([
     listOrders(),
     listCustomers(),
@@ -18,6 +21,11 @@ async function BoutiqueWorkspaceLoader() {
   ]);
   const hasEnvGeminiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
 
+  async function signOutAction() {
+    "use server";
+    await signOut({ redirectTo: "/login" });
+  }
+
   return (
     <BoutiqueApp
       initialOrders={orders}
@@ -25,6 +33,7 @@ async function BoutiqueWorkspaceLoader() {
       initialSettings={settings}
       initialNextSerialNo={nextSerialNo}
       hasEnvGeminiKey={hasEnvGeminiKey}
+      signOutAction={signOutAction}
     />
   );
 }

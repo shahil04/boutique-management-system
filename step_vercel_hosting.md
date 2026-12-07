@@ -1,5 +1,7 @@
 # Host BoutiqueFlow on Vercel
 
+> For the current single-business login setup, include the `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `AUTH_SECRET` environment variables described in [setup_tenent.md](./setup_tenent.md).
+
 This guide deploys the current BoutiqueFlow Next.js app to Vercel and connects it to DynamoDB and S3. Complete the AWS setup before deploying; Vercel does not create, migrate, or seed AWS resources.
 
 For detailed AWS Console instructions, see [step_dynomodb.md](./step_dynomodb.md) and [setup_s3.md](./setup_s3.md).
@@ -58,6 +60,9 @@ In the Vercel project, open **Settings → Environment Variables**. Add the vari
 
 | Variable | Required | Value |
 |---|---|---|
+| `ADMIN_USERNAME` | Yes | The single administrator login name |
+| `ADMIN_PASSWORD` | Yes | A long, unique administrator password |
+| `AUTH_SECRET` | Yes | A random secret used to sign/encrypt the application session |
 | `AWS_REGION` | Yes | Region containing the DynamoDB tables and S3 bucket |
 | `DYNAMODB_ORDERS_TABLE` | Yes | Exact orders table name, usually `boutique-orders` |
 | `DYNAMODB_CUSTOMERS_TABLE` | Yes | Exact customers table name, usually `boutique-customers` |
@@ -114,13 +119,15 @@ If you change an environment variable later, trigger a new deployment for the ch
 
 Use the production URL to check:
 
-1. The home page loads without an AWS configuration error.
-2. The orders, customers, and settings views load.
-3. A permitted test order can be created and then found in DynamoDB:
+1. The login page appears before the dashboard.
+2. Sign in with the configured environment username and password.
+3. The orders, customers, and settings views load.
+4. A permitted test order can be created and then found in DynamoDB:
    **AWS Console → DynamoDB → Tables → orders table → Explore table items**.
-4. An uploaded slip or design image can be displayed. In S3, confirm the object appears in the configured private bucket.
-5. OCR works if `GEMINI_API_KEY` is configured.
-6. WhatsApp receipt sending works if all required WhatsApp settings are configured.
+5. An uploaded slip or design image can be displayed. In S3, confirm the object appears in the configured private bucket.
+6. OCR works if `GEMINI_API_KEY` is configured.
+7. WhatsApp receipt sending works if all required WhatsApp settings are configured.
+8. Sign out and confirm a direct `/api/orders` request returns `401`.
 
 An image upload can succeed before order creation fails. If `POST /api/orders` fails, the order may not be stored even though its image object exists in S3.
 

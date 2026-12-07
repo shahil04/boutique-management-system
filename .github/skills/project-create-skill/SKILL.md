@@ -12,6 +12,7 @@ Use this file as the shared project-context entry point for AI agents working in
 ## Project at a glance
 
 - **Product:** BoutiqueFlow, a boutique/tailoring order and customer manager.
+- **Account model:** One boutique uses one administrator login. Credentials are configured through server-only environment variables; there is no public registration, staff-role system, or multi-tenant account management.
 - **Main workflow:** Capture or upload a tailoring slip, optionally extract its contents with Gemini Vision OCR, verify the extracted data against the image, then save an order with measurements, billing, delivery status, and design references.
 - **Other workflows:** Search and filter orders, track due dates and order stages, manage returning customers and measurement history, print slips, and prepare WhatsApp messages.
 - **Stack:** Next.js App Router 16.4.6, React 19.3, TypeScript (strict mode), Tailwind CSS 4, Lucide icons, AWS SDK for DynamoDB and S3, and optional `@google/genai`.
@@ -23,6 +24,10 @@ Use this file as the shared project-context entry point for AI agents working in
 | Location | Responsibility |
 |---|---|
 | `src/app/page.tsx` | Server-rendered home entry; loads orders, customers, shop settings, and the next serial number before rendering the app. |
+| `src/app/login/page.tsx` | Single administrator login form; delegates credential verification to Auth.js. |
+| `src/auth.ts` | Auth.js credentials provider, environment-based administrator credential check, and session settings. |
+| `src/lib/authorization.ts` | Server-only page/API session guards and same-origin mutation check. |
+| `src/app/api/auth/[...nextauth]/route.ts` | Auth.js session and sign-in endpoints. |
 | `src/app/layout.tsx` | Root metadata, fonts, and global layout. |
 | `src/app/globals.css` | Tailwind import, theme variables, and print-specific styles. |
 | `src/components/BoutiqueApp.tsx` | Main client workspace: tabs, order list/board, filters, metrics, customer directory, settings, and drawer/modal coordination. |
@@ -50,11 +55,14 @@ Use this file as the shared project-context entry point for AI agents working in
 - **Dates and currency:** Order dates are ISO `YYYY-MM-DD`; display monetary amounts using shared `formatINR`. WhatsApp links/messages are built by helpers in `types.ts`.
 - **Shop settings:** Stored in the DynamoDB settings table (`shop_name`, `shop_phone`, `shop_address`, `default_unit`).
 - **Database configuration:** Set `AWS_REGION`, `DYNAMODB_ORDERS_TABLE`, `DYNAMODB_CUSTOMERS_TABLE`, and `DYNAMODB_SETTINGS_TABLE`; the AWS SDK uses the standard credential provider chain. `S3_BUCKET` configures image storage.
+- **Authentication:** Set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `AUTH_SECRET` as server environment variables. Auth.js protects the session cookie; all dashboard pages and business-data APIs must verify the session server-side.
 - **No automatic migration or seed data:** Existing SQLite/Supabase data and local uploads are not migrated automatically. The application does not create or seed DynamoDB tables.
 
 ## Current AWS database and storage setup
 
-Use `step_dynomodb.md` and `setup_s3.md` as the setup walkthroughs. The documented DynamoDB table names and required schemas are:
+Use [setup_tenent.md](../../../setup_tenent.md) for the current single-business authentication and AWS setup. `step_dynomodb.md` and `setup_s3.md` cover the detailed AWS Console steps. No tenant metadata table, per-tenant data tables, or Cognito integration is used.
+
+The documented single-business DynamoDB table names and required schemas are:
 
 | Environment variable | Documented table | Required partition key |
 |---|---|---|
@@ -64,7 +72,7 @@ Use `step_dynomodb.md` and `setup_s3.md` as the setup walkthroughs. The document
 
 The settings key name is significant: `src/lib/db-dynamodb.ts` updates settings items using `key: "counter#customers"` and `key: "counter#orders"`. A table named `boutique-settings` with a different key (for example `id` String) is incompatible even if the table name matches the guide. DynamoDB does not allow changing a table's key schema in place. Create a correctly keyed replacement, migrate any settings that must be retained, update `DYNAMODB_SETTINGS_TABLE`, and keep the old table until the replacement is verified.
 
-Current setup status reported during troubleshooting: the orders table (`id` Number) and customers table (`id` Number) match the expected schema; the existing `boutique-settings` table was reported with `id` String and must be replaced or corrected by creating a new table before order creation can succeed. Do not represent the AWS setup as complete until that is resolved.
+Current setup status reported during troubleshooting: the orders table (`id` Number) and customers table (`id` Number) match the expected schema; the existing `boutique-settings` table was reported with `id` String and must be replaced with a correctly keyed settings table before order creation can succeed. Do not attempt to alter a DynamoDB table's key schema in place.
 
 An order-save failure can happen after its image upload has succeeded: S3 may contain an uploaded image even though no order item was written. Find persisted orders in AWS Console under **DynamoDB > Tables > `DYNAMODB_ORDERS_TABLE` > Explore table items**. A failed `POST /api/orders` does not mean an order was saved.
 
@@ -76,6 +84,8 @@ The setup walkthrough uses `ap-south-1` as its Mumbai example; do not assume tha
 
 | Method and path | Purpose |
 |---|---|
+Every business-data API below requires the single administrator session. Mutating requests also require a same-origin `Origin` header. Unauthenticated requests receive `401`; do not rely on the client UI alone to protect data.
+
 | `GET /api/orders` | List orders; supports `q`, `status`, and `due` query filters and returns the next serial number. |
 | `POST /api/orders` | Create an order; requires serial number, customer name, phone, order date, and delivery date. |
 | `GET /api/orders/[id]` | Fetch one order. |
@@ -87,14 +97,17 @@ The setup walkthrough uses `ap-south-1` as its Mumbai example; do not assume tha
 | `GET /api/settings` | Read shop settings and whether a server Gemini key is configured. |
 | `PATCH /api/settings` | Update persisted shop settings. |
 | `POST /api/upload` | Save an image as multipart form data or a base64 data URL; current limit is 12 MiB. |
-| `GET /api/files/[...path]` | Serve an uploaded file resolved beneath `data/uploads/`. |
+| `GET /api/files/[...path]` | Serve an uploaded file from private S3 storage. |
 | `POST /api/ocr` | Extract slip details using Gemini; accepts a stored slip URL or image data. |
+| `POST /api/orders/[id]/receipt` | Send a generated receipt PDF through WhatsApp Cloud API. |
+| `GET/POST /api/auth/[...nextauth]` | Auth.js sign-in/session endpoints. |
 
 Route handlers generally return JSON and report server errors with `console.error`. Keep payload shapes and user-visible errors consistent with their callers.
 
 ## Environment and sensitive data
 
 - Optional server OCR configuration: `GEMINI_API_KEY`; optional model override: `GEMINI_MODEL`. The OCR route also accepts a temporary `x-gemini-api-key` request header from the in-session settings UI.
+- Single administrator authentication: `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `AUTH_SECRET`. Never put these in client-visible variables such as `NEXT_PUBLIC_*`.
 - Never copy, print, commit, or include actual environment values in this file, logs, examples, or responses. Refer only to variable names.
 - Do not read or modify `.env.local` unless the task specifically requires secret configuration.
 - Do not inspect, overwrite, reset, delete, or commit customer data as part of ordinary feature work. Use isolated test resources for database behavior.
@@ -104,6 +117,7 @@ Route handlers generally return JSON and report server errors with `console.erro
 
 - The app has a warm cream background (`#faf7f2`), deep burgundy accent (`#5b1e31`), muted gold (`#b47b2b`), rounded cards/drawers, and bilingual tailoring vocabulary. Follow nearby component patterns and keep mobile layouts usable.
 - `BoutiqueApp` and interactive modals/drawers are client components; database reads and filesystem operations belong on the server.
+- Keep authentication checks in the root server page and every protected API route. A hidden login UI is not an authorization boundary. Do not add a public registration flow or store the configured password in DynamoDB.
 - Keep shared order/customer shapes and pure formatting/business helpers in `src/lib/types.ts`; keep DynamoDB persistence in `src/lib/db-dynamodb.ts`; keep S3 upload helpers in `src/lib/uploads.ts`.
 - Use the `@/*` TypeScript alias for imports from `src/`.
 - Preserve strict TypeScript typing, existing endpoint contracts, and accessible native controls. Surface failures to the user where the surrounding flow does so; do not silently pretend a failed save succeeded.

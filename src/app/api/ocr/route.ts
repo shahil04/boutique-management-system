@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
 import { readUploadAsBase64 } from "@/lib/uploads";
 import { EMPTY_MEASUREMENTS, OcrExtractionResult } from "@/lib/types";
+import {
+  authenticateApiRequest,
+  isSameOriginMutation,
+  rejectCrossOriginMutation,
+} from "@/lib/authorization";
 
 export const maxDuration = 60;
 
@@ -119,6 +124,9 @@ Never invent numbers or details that are not visible; leave missing text fields 
 
 export async function POST(request: NextRequest) {
   try {
+    const authError = await authenticateApiRequest();
+    if (authError) return authError;
+    if (!isSameOriginMutation(request)) return rejectCrossOriginMutation();
     const body = (await request.json()) as {
       slipUrl?: string;
       imageBase64?: string;
