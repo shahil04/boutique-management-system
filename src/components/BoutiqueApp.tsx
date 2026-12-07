@@ -299,26 +299,26 @@ export default function BoutiqueApp({
     <div className="min-h-screen flex flex-col bg-[#faf7f2]">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-[#e6ddd0] bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5b1e31] text-white shadow-xs">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-3 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5b1e31] text-white shadow-xs">
               <Scissors className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-base font-bold text-[#1f1a1c] sm:text-lg">
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-bold text-[#1f1a1c] sm:text-lg">
                 {settings.shop_name}
               </h1>
-              <p className="text-[11px] text-[#6d6265]">
+              <p className="hidden text-[11px] text-[#6d6265] sm:block">
                 Slip OCR • Measurements • Billing • WhatsApp Alerts
               </p>
             </div>
           </div>
 
-          <nav className="flex items-center gap-1 rounded-xl border border-[#e6ddd0] bg-[#faf7f2] p-1">
+          <nav className="col-span-2 order-3 flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-[#e6ddd0] bg-[#faf7f2] p-1 sm:order-none sm:col-span-1 sm:w-auto">
             <button
               type="button"
               onClick={() => setActiveTab("orders")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 activeTab === "orders"
                   ? "bg-white text-[#5b1e31] shadow-xs"
                   : "text-[#6d6265] hover:text-[#1f1a1c]"
@@ -330,7 +330,7 @@ export default function BoutiqueApp({
             <button
               type="button"
               onClick={() => setActiveTab("customers")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 activeTab === "customers"
                   ? "bg-white text-[#5b1e31] shadow-xs"
                   : "text-[#6d6265] hover:text-[#1f1a1c]"
@@ -342,7 +342,7 @@ export default function BoutiqueApp({
             <button
               type="button"
               onClick={() => setActiveTab("settings")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 activeTab === "settings"
                   ? "bg-white text-[#5b1e31] shadow-xs"
                   : "text-[#6d6265] hover:text-[#1f1a1c]"
@@ -356,15 +356,16 @@ export default function BoutiqueApp({
           <button
             type="button"
             onClick={openNewOrder}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b1e31] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#471625] sm:text-sm"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#5b1e31] px-3 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#471625] sm:px-4 sm:text-sm"
           >
             <Camera className="h-4 w-4" />
-            New Slip / Order
+            <span className="sm:hidden">New Order</span>
+            <span className="hidden sm:inline">New Slip / Order</span>
           </button>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-5">
         {activeTab === "orders" && (
           <div className="space-y-5">
             {/* Delivery Alert Banner */}
@@ -401,39 +402,39 @@ export default function BoutiqueApp({
 
             {/* KPI Cards */}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className="rounded-2xl border border-[#e6ddd0] bg-white p-4 shadow-xs">
-                <div className="flex items-center justify-between text-xs text-[#6d6265]">
+              <div className="rounded-2xl border border-[#e6ddd0] bg-white p-3 shadow-xs sm:p-4">
+                <div className="flex items-center justify-between text-[11px] text-[#6d6265] sm:text-xs">
                   <span>Active Orders</span>
                   <Scissors className="h-4 w-4 text-[#5b1e31]" />
                 </div>
-                <p className="mt-1.5 text-2xl font-bold text-[#1f1a1c]">
+                <p className="mt-1.5 text-xl font-bold text-[#1f1a1c] sm:text-2xl">
                   {metrics.activeCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#e6ddd0] bg-white p-4 shadow-xs">
-                <div className="flex items-center justify-between text-xs text-[#6d6265]">
+              <div className="rounded-2xl border border-[#e6ddd0] bg-white p-3 shadow-xs sm:p-4">
+                <div className="flex items-center justify-between text-[11px] text-[#6d6265] sm:text-xs">
                   <span>Due Today / Overdue</span>
                   <Clock className="h-4 w-4 text-amber-600" />
                 </div>
-                <p className="mt-1.5 text-2xl font-bold text-amber-700">
+                <p className="mt-1.5 text-xl font-bold text-amber-700 sm:text-2xl">
                   {metrics.urgentCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#e6ddd0] bg-white p-4 shadow-xs">
-                <div className="flex items-center justify-between text-xs text-[#6d6265]">
+              <div className="rounded-2xl border border-[#e6ddd0] bg-white p-3 shadow-xs sm:p-4">
+                <div className="flex items-center justify-between text-[11px] text-[#6d6265] sm:text-xs">
                   <span>Ready for Delivery</span>
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 </div>
-                <p className="mt-1.5 text-2xl font-bold text-emerald-700">
+                <p className="mt-1.5 text-xl font-bold text-emerald-700 sm:text-2xl">
                   {metrics.readyCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#e6ddd0] bg-white p-4 shadow-xs">
-                <div className="flex items-center justify-between text-xs text-[#6d6265]">
+              <div className="rounded-2xl border border-[#e6ddd0] bg-white p-3 shadow-xs sm:p-4">
+                <div className="flex items-center justify-between text-[11px] text-[#6d6265] sm:text-xs">
                   <span>Pending Balance</span>
                   <IndianRupee className="h-4 w-4 text-[#b47b2b]" />
                 </div>
-                <p className="mt-1.5 text-2xl font-bold text-[#5b1e31]">
+                <p className="mt-1.5 text-xl font-bold text-[#5b1e31] sm:text-2xl">
                   {formatINR(metrics.pendingBalance)}
                 </p>
               </div>
@@ -441,8 +442,8 @@ export default function BoutiqueApp({
 
             {/* Search & Filters */}
             <div className="rounded-2xl border border-[#e6ddd0] bg-white p-3.5 shadow-xs space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="relative flex-1 min-w-60">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative min-w-0 flex-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a7d80]" />
                   <input
                     type="text"
@@ -453,22 +454,22 @@ export default function BoutiqueApp({
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                   <select
                     value={dueFilter}
                     onChange={(e) => setDueFilter(e.target.value as DueFilter)}
-                    className="rounded-xl border border-[#e6ddd0] bg-[#faf7f2] px-3 py-2 text-xs font-medium text-[#1f1a1c] outline-none focus:border-[#5b1e31]"
+                    className="min-w-0 flex-1 rounded-xl border border-[#e6ddd0] bg-[#faf7f2] px-2.5 py-2 text-xs font-medium text-[#1f1a1c] outline-none focus:border-[#5b1e31] sm:flex-none sm:px-3"
                   >
                     <option value="all">All Delivery Dates</option>
                     <option value="urgent">Due Today &amp; Overdue</option>
                     <option value="upcoming">Due Next 2 Days</option>
                   </select>
 
-                  <div className="flex rounded-xl border border-[#e6ddd0] bg-[#faf7f2] p-0.5">
+                  <div className="flex shrink-0 rounded-xl border border-[#e6ddd0] bg-[#faf7f2] p-0.5">
                     <button
                       type="button"
                       onClick={() => setViewMode("list")}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                      className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium sm:px-2.5 sm:text-xs ${
                         viewMode === "list"
                           ? "bg-white text-[#5b1e31] shadow-xs"
                           : "text-[#6d6265]"
@@ -479,7 +480,7 @@ export default function BoutiqueApp({
                     <button
                       type="button"
                       onClick={() => setViewMode("board")}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                      className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium sm:px-2.5 sm:text-xs ${
                         viewMode === "board"
                           ? "bg-white text-[#5b1e31] shadow-xs"
                           : "text-[#6d6265]"
@@ -541,7 +542,7 @@ export default function BoutiqueApp({
                     <div
                       key={order.id}
                       onClick={() => setDetailOrder(order)}
-                      className="cursor-pointer rounded-2xl border border-[#e6ddd0] bg-white p-4 shadow-xs transition hover:border-[#5b1e31]/50 hover:shadow-md"
+                      className="cursor-pointer rounded-2xl border border-[#e6ddd0] bg-white p-3.5 shadow-xs transition hover:border-[#5b1e31]/50 hover:shadow-md sm:p-4"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -608,8 +609,8 @@ export default function BoutiqueApp({
                       </div>
 
                       {/* Footer: Delivery + Billing + Quick Actions */}
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#f1ebe2] pt-3">
-                        <div className="flex items-center gap-3 text-xs">
+                      <div className="mt-3 flex flex-col items-start gap-2 border-t border-[#f1ebe2] pt-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-wrap items-center gap-2 text-xs sm:gap-3">
                           <span
                             className={`font-medium ${
                               urgency === "overdue"
@@ -736,8 +737,8 @@ export default function BoutiqueApp({
         {/* Customers Directory Tab */}
         {activeTab === "customers" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6ddd0] bg-white p-4">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6ddd0] bg-white p-3.5 sm:p-4">
+            <div className="min-w-0">
                 <h2 className="text-base font-bold text-[#1f1a1c]">
                   Customer Measurement Directory
                 </h2>
@@ -765,7 +766,7 @@ export default function BoutiqueApp({
                   className="cursor-pointer rounded-2xl border border-[#e6ddd0] bg-white p-4 shadow-xs transition hover:border-[#5b1e31]/50 hover:shadow-md"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-base font-bold text-[#1f1a1c]">
                         {c.customer_name}
                       </h3>
@@ -778,7 +779,7 @@ export default function BoutiqueApp({
                     </span>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-xl bg-[#faf7f2] p-2.5 text-[11px]">
+                  <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl bg-[#faf7f2] p-2.5 text-[11px] sm:grid-cols-3">
                     <div>
                       <span className="text-[#6d6265]">Length:</span>{" "}
                       <strong>{c.latest_measurements.length || "—"}</strong>
@@ -805,12 +806,12 @@ export default function BoutiqueApp({
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between gap-2 pt-1 text-xs">
+                  <div className="mt-3 flex flex-col items-start justify-between gap-2 pt-1 text-xs sm:flex-row sm:items-center">
                     <div>
                       <span className="text-[#6d6265]">Total Spent:</span>{" "}
                       <strong>{formatINR(c.total_spent)}</strong>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -844,7 +845,7 @@ export default function BoutiqueApp({
           <div className="mx-auto max-w-2xl space-y-5">
             <form
               onSubmit={handleSaveSettings}
-              className="rounded-2xl border border-[#e6ddd0] bg-white p-5 shadow-xs space-y-4"
+              className="rounded-2xl border border-[#e6ddd0] bg-white p-4 shadow-xs space-y-4 sm:p-5"
             >
               <div>
                 <h2 className="text-base font-bold text-[#1f1a1c]">
@@ -911,8 +912,8 @@ export default function BoutiqueApp({
             </form>
 
             {/* Gemini AI Vision OCR Setup */}
-            <div className="rounded-2xl border border-[#e6ddd0] bg-white p-5 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="rounded-2xl border border-[#e6ddd0] bg-white p-4 shadow-xs space-y-3 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-[#b47b2b]" />
                   <h2 className="text-base font-bold text-[#1f1a1c]">

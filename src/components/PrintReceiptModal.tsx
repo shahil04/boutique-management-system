@@ -201,18 +201,18 @@ export default function PrintReceiptModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div className="no-print flex items-center justify-between border-b border-[#e6ddd0] px-5 py-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4">
+      <div className="max-h-[calc(100dvh-1rem)] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl">
+        <div className="no-print flex flex-col gap-2 border-b border-[#e6ddd0] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <h3 className="text-sm font-semibold text-[#1f1a1c]">
             Printable Tailoring Slip — #{order.serial_no}
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => void handleSendPdf()}
               disabled={sharing}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60 sm:px-3.5"
             >
               <MessageCircle className="h-4 w-4" />
               {sharing ? "Sending PDF..." : "Send PDF on WhatsApp"}
@@ -221,21 +221,21 @@ export default function PrintReceiptModal({
               type="button"
               onClick={() => void handleDownloadPdf()}
               disabled={sharing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6ddd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#4a4043] hover:bg-[#faf7f2] disabled:opacity-60"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#e6ddd0] bg-white px-3 py-1.5 text-xs font-semibold text-[#4a4043] hover:bg-[#faf7f2] disabled:opacity-60"
             >
               Download PDF
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b1e31] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#471625]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#5b1e31] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#471625] sm:px-3.5"
             >
               <Printer className="h-4 w-4" /> Print / Save PDF
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-[#6d6265] hover:bg-gray-100"
+              className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-[#6d6265] hover:bg-gray-100"
             >
               <X className="h-5 w-5" />
             </button>

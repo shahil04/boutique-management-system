@@ -52,6 +52,26 @@ Use this file as the shared project-context entry point for AI agents working in
 - **Database configuration:** Set `AWS_REGION`, `DYNAMODB_ORDERS_TABLE`, `DYNAMODB_CUSTOMERS_TABLE`, and `DYNAMODB_SETTINGS_TABLE`; the AWS SDK uses the standard credential provider chain. `S3_BUCKET` configures image storage.
 - **No automatic migration or seed data:** Existing SQLite/Supabase data and local uploads are not migrated automatically. The application does not create or seed DynamoDB tables.
 
+## Current AWS database and storage setup
+
+Use `step_dynomodb.md` and `setup_s3.md` as the setup walkthroughs. The documented DynamoDB table names and required schemas are:
+
+| Environment variable | Documented table | Required partition key |
+|---|---|---|
+| `DYNAMODB_ORDERS_TABLE` | `boutique-orders` | `id` (Number) |
+| `DYNAMODB_CUSTOMERS_TABLE` | `boutique-customers` | `id` (Number) |
+| `DYNAMODB_SETTINGS_TABLE` | `boutique-settings` | `key` (String), no sort key |
+
+The settings key name is significant: `src/lib/db-dynamodb.ts` updates settings items using `key: "counter#customers"` and `key: "counter#orders"`. A table named `boutique-settings` with a different key (for example `id` String) is incompatible even if the table name matches the guide. DynamoDB does not allow changing a table's key schema in place. Create a correctly keyed replacement, migrate any settings that must be retained, update `DYNAMODB_SETTINGS_TABLE`, and keep the old table until the replacement is verified.
+
+Current setup status reported during troubleshooting: the orders table (`id` Number) and customers table (`id` Number) match the expected schema; the existing `boutique-settings` table was reported with `id` String and must be replaced or corrected by creating a new table before order creation can succeed. Do not represent the AWS setup as complete until that is resolved.
+
+An order-save failure can happen after its image upload has succeeded: S3 may contain an uploaded image even though no order item was written. Find persisted orders in AWS Console under **DynamoDB > Tables > `DYNAMODB_ORDERS_TABLE` > Explore table items**. A failed `POST /api/orders` does not mean an order was saved.
+
+The S3 walkthrough documents the private bucket name `boquite-shop`; use the actual bucket configured in `S3_BUCKET` and keep it in the same AWS region as DynamoDB. Keep S3 public access blocked. The application needs `s3:PutObject` and `s3:GetObject` on bucket objects. DynamoDB access should be limited to `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, and `Scan` on the three application tables.
+
+The setup walkthrough uses `ap-south-1` as its Mumbai example; do not assume that is the user's active region. The actual `AWS_REGION` must match the DynamoDB tables and S3 bucket. After changing environment variables, restart the local dev server or redeploy Vercel as appropriate. Never read or expose `.env.local` values unless the task specifically requires secret configuration.
+
 ## HTTP API map
 
 | Method and path | Purpose |

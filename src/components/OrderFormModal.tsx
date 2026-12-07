@@ -412,24 +412,24 @@ export default function OrderFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 p-2 sm:p-4 backdrop-blur-xs">
-      <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#e6ddd0] bg-[#faf7f2] shadow-2xl">
+    <div className="fixed inset-0 z-40 flex items-stretch justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="flex h-[100dvh] max-h-[100dvh] w-full max-w-6xl flex-col overflow-hidden border border-[#e6ddd0] bg-[#faf7f2] shadow-2xl sm:h-auto sm:max-h-[94vh] sm:rounded-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e6ddd0] bg-white px-5 py-3.5">
-          <div>
-            <h2 className="text-lg font-bold text-[#1f1a1c]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#e6ddd0] bg-white px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-[#1f1a1c] sm:text-lg">
               {editingOrder
                 ? `Edit Order #${editingOrder.serial_no} — ${editingOrder.customer_name}`
                 : "New Tailoring Order & Slip Capture"}
             </h2>
-            <p className="text-xs text-[#6d6265]">
+            <p className="hidden text-xs text-[#6d6265] sm:block">
               Dual-entry safety: keep the handwritten slip visible on the left while verifying measurements &amp; billing on the right.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#6d6265] hover:bg-[#faf7f2]"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[#6d6265] hover:bg-[#faf7f2]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -437,7 +437,7 @@ export default function OrderFormModal({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-5">
             {error && (
               <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -1063,8 +1063,8 @@ export default function OrderFormModal({
           </div>
 
           {/* Sticky Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e6ddd0] bg-white px-5 py-3">
-            <div className="flex items-center gap-2 text-xs text-[#6d6265]">
+          <div className="flex flex-col gap-2.5 border-t border-[#e6ddd0] bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-3">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#6d6265] sm:gap-2 sm:text-xs">
               <span>
                 Slip Photo:{" "}
                 <strong className="text-[#1f1a1c]">
@@ -1089,18 +1089,18 @@ export default function OrderFormModal({
                 </strong>
               </span>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex w-full items-center gap-2.5 sm:w-auto">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-[#e6ddd0] px-4 py-2 text-sm font-medium text-[#4a4043] hover:bg-[#faf7f2]"
+                className="min-h-11 flex-1 rounded-xl border border-[#e6ddd0] px-4 py-2 text-sm font-medium text-[#4a4043] hover:bg-[#faf7f2] sm:flex-none"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5b1e31] px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#471625] disabled:opacity-60"
+                className="inline-flex min-h-11 flex-[2] items-center justify-center gap-1.5 rounded-xl bg-[#5b1e31] px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#471625] disabled:opacity-60 sm:flex-none sm:px-5"
               >
                 <Save className="h-4 w-4" />
                 {saving

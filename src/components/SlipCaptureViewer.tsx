@@ -504,14 +504,14 @@ export default function SlipCaptureViewer({
 
       {/* Webcam Modal */}
       {webcamOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-3 shadow-2xl sm:p-4">
             <div className="mb-3 flex items-center justify-between">
               <h4 className="text-sm font-semibold">Capture Tailoring Slip</h4>
               <button
                 type="button"
                 onClick={stopWebcam}
-                className="rounded-lg p-1 hover:bg-gray-100"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-gray-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -532,14 +532,14 @@ export default function SlipCaptureViewer({
                   <button
                     type="button"
                     onClick={stopWebcam}
-                    className="rounded-lg border border-[#e6ddd0] px-4 py-2 text-xs font-medium"
+                    className="min-h-11 rounded-lg border border-[#e6ddd0] px-4 py-2 text-xs font-medium"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={captureWebcamFrame}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#5b1e31] px-4 py-2 text-xs font-semibold text-white"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#5b1e31] px-4 py-2 text-xs font-semibold text-white"
                   >
                     <Camera className="h-4 w-4" /> Capture Photo
                   </button>
