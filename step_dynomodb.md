@@ -1,5 +1,7 @@
 # DynamoDB Setup Guide for Beginners
 
+> For the current single-business login and AWS configuration, see [setup_tenent.md](./setup_tenent.md). This guide covers the existing single-business DynamoDB table setup.
+
 This guide explains how to create the DynamoDB database used by BoutiqueFlow. It starts at AWS account setup and ends with a working Vercel deployment.
 
 BoutiqueFlow needs three DynamoDB tables:

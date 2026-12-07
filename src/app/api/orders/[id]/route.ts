@@ -1,6 +1,11 @@
 import { connection, NextRequest, NextResponse } from "next/server";
 import { deleteOrder, getOrderById, updateOrder } from "@/lib/db";
 import { OrderInput } from "@/lib/types";
+import {
+  authenticateApiRequest,
+  isSameOriginMutation,
+  rejectCrossOriginMutation,
+} from "@/lib/authorization";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -12,6 +17,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   }
 
   await connection();
+  const authError = await authenticateApiRequest();
+  if (authError) return authError;
   try {
     const order = await getOrderById(numId);
     if (!order) {
@@ -28,6 +35,9 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const authError = await authenticateApiRequest();
+  if (authError) return authError;
+  if (!isSameOriginMutation(request)) return rejectCrossOriginMutation();
   const { id } = await context.params;
   const numId = Number(id);
   if (!Number.isInteger(numId) || numId <= 0) {
@@ -50,7 +60,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  const authError = await authenticateApiRequest();
+  if (authError) return authError;
+  if (!isSameOriginMutation(request)) return rejectCrossOriginMutation();
   const { id } = await context.params;
   const numId = Number(id);
   if (!Number.isInteger(numId) || numId <= 0) {
