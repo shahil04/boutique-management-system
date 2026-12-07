@@ -21,6 +21,52 @@ import {
   OcrVerificationStatus,
 } from "@/lib/types";
 
+const OCR_IMAGE_MAX_DIMENSION = 1600;
+const OCR_IMAGE_COMPRESSION_THRESHOLD = 1_000_000;
+
+async function createCompressedOcrImage(
+  imageUrl: string
+): Promise<string | null> {
+  if (typeof createImageBitmap !== "function") return null;
+
+  const response = await fetch(imageUrl);
+  if (!response.ok) {
+    throw new Error("Could not load the slip photo to prepare it for OCR.");
+  }
+
+  const image = await response.blob();
+  if (
+    !["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(
+      image.type.toLowerCase()
+    )
+  ) {
+    return null;
+  }
+
+  const bitmap = await createImageBitmap(image);
+  try {
+    const largestDimension = Math.max(bitmap.width, bitmap.height);
+    const scale = Math.min(1, OCR_IMAGE_MAX_DIMENSION / largestDimension);
+    if (scale === 1 && image.size <= OCR_IMAGE_COMPRESSION_THRESHOLD) {
+      return null;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("Could not prepare the slip photo for OCR.");
+    }
+
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } finally {
+    bitmap.close();
+  }
+}
+
 interface SlipCaptureViewerProps {
   slipPhotoUrl: string;
   customerName: string;
@@ -191,10 +237,15 @@ export default function SlipCaptureViewer({
       if (sessionGeminiKey.trim()) {
         headers["x-gemini-api-key"] = sessionGeminiKey.trim();
       }
+      const compressedImage = await createCompressedOcrImage(slipPhotoUrl);
       const res = await fetch("/api/ocr", {
         method: "POST",
         headers,
-        body: JSON.stringify({ slipUrl: slipPhotoUrl }),
+        body: JSON.stringify(
+          compressedImage
+            ? { imageBase64: compressedImage }
+            : { slipUrl: slipPhotoUrl }
+        ),
       });
       const json = (await res.json()) as {
         extraction?: OcrExtractionResult;

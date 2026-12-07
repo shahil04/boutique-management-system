@@ -3,6 +3,8 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { readUploadAsBase64 } from "@/lib/uploads";
 import { EMPTY_MEASUREMENTS, OcrExtractionResult } from "@/lib/types";
 
+export const maxDuration = 60;
+
 const OCR_RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
@@ -172,13 +174,7 @@ export async function POST(request: NextRequest) {
     const ai = new GoogleGenAI({ apiKey });
     const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash";
     const candidateModels = Array.from(
-      new Set([
-        primaryModel,
-        "gemini-3.5-flash",
-        "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-      ])
+      new Set([primaryModel, "gemini-3.5-flash-lite"])
     );
 
     let usedModel = primaryModel;
@@ -204,7 +200,7 @@ export async function POST(request: NextRequest) {
             },
           ],
           config: {
-            httpOptions: { timeout: 15000 },
+            httpOptions: { timeout: 20000 },
             responseMimeType: "application/json",
             responseSchema: OCR_RESPONSE_SCHEMA,
             temperature: 0.1,
@@ -223,6 +219,10 @@ export async function POST(request: NextRequest) {
           msg.includes("abort") ||
           msg.includes("timeout") ||
           msg.includes("timed out") ||
+          msg.includes("504") ||
+          msg.includes("deadline_exceeded") ||
+          msg.includes("deadline exceeded") ||
+          msg.includes("deadline expired") ||
           msg.includes("503") ||
           msg.includes("unavailable") ||
           msg.includes("404") ||

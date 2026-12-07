@@ -95,6 +95,12 @@ For **Preview** or **Development** deployments, add variables only if those depl
 
 Vercel applies environment variable changes only to new deployments. See [Vercel environment variables](https://vercel.com/docs/environment-variables).
 
+### OCR execution time
+
+The OCR route sets a 60-second Vercel function maximum. The Gemini request has its own 20-second timeout and can fall back once to a lightweight model for retryable errors. Supported large images are resized and recompressed in the browser for OCR; the original uploaded image remains unchanged in S3.
+
+These settings reduce avoidable timeouts but cannot prevent Gemini from returning its own `504 DEADLINE_EXCEEDED`. A Vercel function limit controls how long Vercel waits for the route; it does not extend Gemini's service-side deadline. If OCR still fails, inspect the Vercel function log to identify whether the error came from Gemini or Vercel. See [Vercel function duration configuration](https://vercel.com/docs/functions/configuring-functions/duration).
+
 ## 5. Deploy
 
 1. Save the project settings and environment variables.
