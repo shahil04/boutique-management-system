@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  serverExternalPackages: ["node:sqlite"],
+  allowedDevOrigins: ["172.23.0.1"],
   images: {
     unoptimized: true,
   },

@@ -35,6 +35,7 @@ interface OrderDetailDrawerProps {
   onChangeStatus: (orderId: number, status: OrderStatus) => Promise<void>;
   onDelete: (orderId: number) => Promise<void>;
   onPrint: (order: BoutiqueOrder) => void;
+  onSendReceipt: (order: BoutiqueOrder) => void;
   onOpenCustomer?: (order: BoutiqueOrder) => void;
   onAppendForCustomer?: (order: BoutiqueOrder) => void;
 }
@@ -48,6 +49,7 @@ export default function OrderDetailDrawer({
   onChangeStatus,
   onDelete,
   onPrint,
+  onSendReceipt,
   onOpenCustomer,
   onAppendForCustomer,
 }: OrderDetailDrawerProps) {
@@ -82,13 +84,13 @@ export default function OrderDetailDrawer({
     <div className="fixed inset-0 z-40 flex justify-end bg-black/50 backdrop-blur-xs">
       <div className="flex h-full w-full max-w-2xl flex-col bg-[#faf7f2] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e6ddd0] bg-white px-5 py-4">
-          <div>
-            <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-3 border-b border-[#e6ddd0] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-lg bg-[#5b1e31] px-2.5 py-0.5 text-xs font-bold text-white">
                 #{order.serial_no}
               </span>
-              <h2 className="text-lg font-bold text-[#1f1a1c]">
+              <h2 className="min-w-0 truncate text-base font-bold text-[#1f1a1c] sm:text-lg">
                 {order.customer_name}
               </h2>
               {order.ocr_confidence === "verified" && (
@@ -97,7 +99,7 @@ export default function OrderDetailDrawer({
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-xs text-[#6d6265]">
+            <p className="mt-0.5 text-[11px] text-[#6d6265] sm:text-xs">
               {order.phone} • {order.garment_type || "Custom Tailoring"} • Delivery:{" "}
               <strong className="text-[#1f1a1c]">{order.delivery_date}</strong>
             </p>
@@ -126,11 +128,11 @@ export default function OrderDetailDrawer({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto">
             <button
               type="button"
               onClick={() => onPrint(order)}
-              className="rounded-xl border border-[#e6ddd0] bg-white p-2 text-[#4a4043] hover:bg-[#faf7f2]"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#e6ddd0] bg-white text-[#4a4043] hover:bg-[#faf7f2]"
               title="Print Receipt"
             >
               <Printer className="h-4 w-4" />
@@ -138,14 +140,14 @@ export default function OrderDetailDrawer({
             <button
               type="button"
               onClick={() => onEdit(order)}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#e6ddd0] bg-white px-3 py-2 text-xs font-semibold text-[#1f1a1c] hover:border-[#5b1e31]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#e6ddd0] bg-white px-3 py-2 text-xs font-semibold text-[#1f1a1c] hover:border-[#5b1e31]"
             >
               <Edit3 className="h-3.5 w-3.5" /> Edit
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl p-2 text-[#6d6265] hover:bg-[#faf7f2]"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-[#6d6265] hover:bg-[#faf7f2]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -153,7 +155,7 @@ export default function OrderDetailDrawer({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="flex-1 space-y-4 overflow-y-auto p-3 sm:p-5">
           {/* Stage Pipeline */}
           <div className="rounded-2xl border border-[#e6ddd0] bg-white p-4">
             <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#6d6265]">
@@ -166,7 +168,7 @@ export default function OrderDetailDrawer({
                   type="button"
                   disabled={updatingStatus}
                   onClick={() => handleStatusClick(stage)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`min-h-10 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                     order.status === stage
                       ? "bg-[#5b1e31] text-white shadow-xs"
                       : "border border-[#e6ddd0] bg-[#faf7f2] text-[#4a4043] hover:border-[#5b1e31]"
@@ -184,11 +186,14 @@ export default function OrderDetailDrawer({
               <div className="flex items-center gap-2">
                 <MessageCircle className="h-4 w-4 text-emerald-700" />
                 <h3 className="text-sm font-semibold text-emerald-950">
-                  One-Tap WhatsApp Updates
+                  WhatsApp Messages
                 </h3>
               </div>
               <span className="text-xs text-emerald-800">{order.phone}</span>
             </div>
+            <p className="mb-2.5 text-[11px] text-emerald-900">
+              Send receipts only to customers who opted in to WhatsApp messages.
+            </p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -200,11 +205,11 @@ export default function OrderDetailDrawer({
               </button>
               <button
                 type="button"
-                onClick={() => onPrint(order)}
+                onClick={() => onSendReceipt(order)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
-                Digital Receipt (PDF)
+                Send Receipt PDF
               </button>
               <button
                 type="button"

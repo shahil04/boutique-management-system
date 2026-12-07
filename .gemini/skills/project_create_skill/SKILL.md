@@ -24,7 +24,7 @@ description: >
 | **Language** | Hindi + English bilingual (UI labels, OCR, WhatsApp messages) |
 | **Currency** | Indian Rupee (₹), formatted via `Intl.NumberFormat("en-IN")` |
 | **Target Users** | Boutique shop owners, tailors, staff (1-5 users, mobile-first) |
-| **Deployment** | Runs locally only (no cloud hosting); SQLite + local file storage |
+| **Deployment** | Next.js server deployment with AWS DynamoDB and private S3 storage |
 
 ---
 
@@ -37,14 +37,16 @@ description: >
 | **UI** | React | 19.3.0 | Server Components + Client Components |
 | **Styling** | Tailwind CSS | 4.3.3 | Via `@tailwindcss/turbopack` loader |
 | **Icons** | lucide-react | ^1.80.0 | |
-| **Database** | SQLite | Built-in `node:sqlite` | Node.js 24+ native module, WAL mode |
+| **Database** | AWS DynamoDB | `@aws-sdk/client-dynamodb` + `@aws-sdk/lib-dynamodb` | Configured orders, customers, and settings tables |
+| **File storage** | AWS S3 | `@aws-sdk/client-s3` | Private image bucket, proxied through the app |
 | **AI/OCR** | Google Gemini API | `@google/genai` ^3.6.1 | Vision OCR with structured JSON output |
+| **Receipt PDF** | `html2canvas-pro` + `jspdf` | npm dependencies | Renders full receipt and attachments to PDF; supports modern CSS colors |
 | **Fonts** | Plus Jakarta Sans, Noto Sans Devanagari, Geist Mono | Google Fonts | Latin + Devanagari script support |
 
 ### Runtime Requirements
-- **Node.js ≥ 24** (required for built-in `node:sqlite` — no npm SQLite packages needed)
-- Custom type declarations at `src/types/node-sqlite.d.ts` (since `@types/node` doesn't cover `node:sqlite` yet)
-- `next.config.ts` has `serverExternalPackages: ["node:sqlite"]` to prevent bundling
+- Configure `AWS_REGION`, `DYNAMODB_ORDERS_TABLE`, `DYNAMODB_CUSTOMERS_TABLE`, `DYNAMODB_SETTINGS_TABLE`, and `S3_BUCKET`.
+- The AWS SDK uses the standard credential provider chain; prefer IAM roles for hosted deployments.
+- The application does not use local database or upload fallbacks and does not create or seed DynamoDB tables.
 
 ---
 
@@ -54,13 +56,31 @@ description: >
 ```env
 GEMINI_API_KEY=<your-gemini-api-key>
 GEMINI_MODEL=gemini-3.5-flash
+WHATSAPP_ACCESS_TOKEN=<your-whatsapp-cloud-api-token>
+WHATSAPP_PHONE_NUMBER_ID=<your-business-phone-number-id>
+WHATSAPP_GRAPH_API_VERSION=v27.0
+# Optional approved utility template with a document header:
+WHATSAPP_RECEIPT_TEMPLATE_NAME=
+WHATSAPP_RECEIPT_TEMPLATE_LANGUAGE=en
 ```
 
 ### `.env.example` (reference template)
 ```env
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash
+AWS_REGION=
+DYNAMODB_ORDERS_TABLE=
+DYNAMODB_CUSTOMERS_TABLE=
+DYNAMODB_SETTINGS_TABLE=
+S3_BUCKET=
+WHATSAPP_ACCESS_TOKEN=
+WHATSAPP_PHONE_NUMBER_ID=
+WHATSAPP_GRAPH_API_VERSION=v27.0
+WHATSAPP_RECEIPT_TEMPLATE_NAME=
+WHATSAPP_RECEIPT_TEMPLATE_LANGUAGE=en
 ```
+
+WhatsApp Cloud API tokens and phone-number IDs are server-only. Never prefix these variables with `NEXT_PUBLIC_` or expose their values in logs/client responses. Only send messages to customers who have opted in. Run this local-only app on a trusted device/network; do not expose its unauthenticated API to the public internet.
 
 ### Commands
 ```bash
@@ -82,12 +102,9 @@ boutique_shop_management/
 ├── .env.example                        # Template for .env.local
 ├── .gitignore
 ├── AGENTS.md                           # Next.js agent rules (auto-generated)
-├── next.config.ts                      # Next.js config (sqlite, turbopack, images)
+├── next.config.ts                      # Next.js config (Turbopack, images)
 ├── package.json
 ├── tsconfig.json
-├── data/                               # Runtime data (gitignored)
-│   ├── boutique.db                     # SQLite database (auto-created on first run)
-│   └── uploads/                        # Uploaded slip photos & sketches
 ├── src/
 │   ├── app/
 │   │   ├── globals.css                 # Tailwind imports + boutique theme CSS vars
@@ -114,10 +131,9 @@ boutique_shop_management/
 │   │   └── PrintReceiptModal.tsx       # Printable tailoring slip/receipt
 │   ├── lib/
 │   │   ├── types.ts                    # All TypeScript types, constants, utility functions
-│   │   ├── db.ts                       # SQLite database layer (CRUD, migrations, seed)
+│   │   ├── db.ts                       # DynamoDB persistence facade
+│   │   ├── db-dynamodb.ts               # DynamoDB orders, customers, and settings
 │   │   └── uploads.ts                  # File upload/serve utilities
-│   └── types/
-│       └── node-sqlite.d.ts            # Type declarations for Node.js built-in sqlite
 └── .gemini/
     └── skills/
         └── project_create_skill/
@@ -126,67 +142,17 @@ boutique_shop_management/
 
 ---
 
-## 5. Database Schema
+## 5. DynamoDB and S3
 
-The database is SQLite at `data/boutique.db`, auto-created on first run with WAL mode.
+The app uses three pre-created DynamoDB tables and one private S3 bucket. Set `AWS_REGION`, `DYNAMODB_ORDERS_TABLE`, `DYNAMODB_CUSTOMERS_TABLE`, `DYNAMODB_SETTINGS_TABLE`, and `S3_BUCKET` in `.env.local` or the deployment environment. The AWS identity needs DynamoDB `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, and `Scan` access plus S3 `GetObject` and `PutObject`.
 
-### Table: `orders`
-| Column | Type | Default | Description |
-|---|---|---|---|
-| `id` | INTEGER PK | AUTOINCREMENT | Unique order ID |
-| `customer_id` | INTEGER | NULL | FK to `customers.id` (auto-linked on create) |
-| `serial_no` | TEXT NOT NULL | | Slip/bill number (e.g. "679") |
-| `customer_name` | TEXT NOT NULL | | Customer name |
-| `phone` | TEXT NOT NULL | | Phone number |
-| `address` | TEXT | '' | Customer address |
-| `garment_type` | TEXT | '' | e.g. "Anarkali Suit", "Blouse" |
-| `order_date` | TEXT NOT NULL | | YYYY-MM-DD |
-| `delivery_date` | TEXT NOT NULL | | YYYY-MM-DD |
-| `status` | TEXT NOT NULL | 'Received' | One of: Received, Cutting, Stitching, Ready for Delivery, Delivered |
-| `measurements_json` | TEXT NOT NULL | '{}' | JSON string of `Measurements` object |
-| `items_json` | TEXT NOT NULL | '[]' | JSON array of `BillItem[]` |
-| `total_amount` | REAL NOT NULL | 0 | Total in ₹ |
-| `advance_paid` | REAL NOT NULL | 0 | Advance received in ₹ |
-| `balance_due` | REAL NOT NULL | 0 | Remaining balance in ₹ |
-| `slip_photo_url` | TEXT | '' | URL path to uploaded slip photo |
-| `design_photos_json` | TEXT NOT NULL | '[]' | JSON array of `DesignPhoto[]` |
-| `ocr_raw_json` | TEXT | '' | Raw OCR extraction JSON |
-| `ocr_confidence` | TEXT | 'none' | 'none' \| 'ai_extracted' \| 'verified' |
-| `verified_by` | TEXT | '' | Who verified the OCR data |
-| `created_at` | TEXT NOT NULL | | ISO timestamp |
-| `updated_at` | TEXT NOT NULL | | ISO timestamp |
-
-**Indexes**: `serial_no`, `phone`, `status`, `delivery_date`, `customer_id`
-
-### Table: `customers`
-| Column | Type | Default | Description |
-|---|---|---|---|
-| `id` | INTEGER PK | AUTOINCREMENT | Unique customer ID |
-| `name` | TEXT NOT NULL | | Customer name |
-| `phone` | TEXT NOT NULL | | Phone number |
-| `phone_key` | TEXT NOT NULL | '' | Normalized last-10-digits (for dedup matching) |
-| `address` | TEXT | '' | Address |
-| `notes` | TEXT | '' | Staff notes about the customer |
-| `created_at` | TEXT NOT NULL | | ISO timestamp |
-| `updated_at` | TEXT NOT NULL | | ISO timestamp |
-
-**Index**: `phone_key`
-
-### Table: `settings`
-| Column | Type | Description |
+| Table | Partition key | Contents |
 |---|---|---|
-| `key` | TEXT PK | Setting name |
-| `value` | TEXT NOT NULL | Setting value |
+| Orders | `id` (Number) | Order records |
+| Customers | `id` (Number) | Customer records |
+| Settings | `key` (String) | Shop setting values and atomic order/customer ID counters |
 
-**Default settings**: `shop_name`, `shop_phone`, `shop_address`, `default_unit`, `initial_seeded`
-
-### Auto-Migration
-On startup, `initSchema()` in `db.ts`:
-1. Creates all tables if they don't exist
-2. Checks if `orders` table has `customer_id` column — adds it via `ALTER TABLE` if missing
-3. Inserts default settings (INSERT OR IGNORE)
-4. Seeds 3 sample orders if DB is fresh (Neha Gupta #679, Priya Sharma #680, Aisha Khan #681)
-5. Backfills `customer_id` for any orders missing it (creates customer records as needed)
+The app uses the AWS SDK credential provider chain and never falls back to local files, SQLite, or Supabase. It does not create or seed tables. Existing SQLite/Supabase records and local uploads require a separate migration; no automatic migration occurs.
 
 ---
 
@@ -229,6 +195,14 @@ On startup, `initSchema()` in `db.ts`:
 - **Response**: `{ extraction: OcrExtractionResult, model: string }`
 - **Model fallback chain**: `gemini-3.5-flash` → `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`
 - **Retryable errors**: AbortError, timeout, 503, 404, 429
+
+### `POST /api/orders/[id]/receipt`
+- **Body**: Multipart `file` field containing a generated PDF (maximum 10 MB)
+- **Behavior**: Resolves the order and recipient from the database, uploads the PDF to WhatsApp Cloud API media, then sends a document message to that order's phone number. The client cannot specify a different recipient.
+- **Configuration**: Requires server-only `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`; optional Graph API version defaults to `v27.0`.
+- **24-hour policy**: Without a configured template, the recipient must have an open 24-hour customer-service window. To send outside that window, configure an approved utility template with a document header using `WHATSAPP_RECEIPT_TEMPLATE_NAME` and `WHATSAPP_RECEIPT_TEMPLATE_LANGUAGE`.
+- **Consent**: The customer must have opted in to WhatsApp messages before staff sends a receipt.
+- **Media retention**: Uploaded Cloud API media may be retained by Meta for up to 30 days; consider this before sending sensitive order details.
 
 ### `POST /api/upload`
 - **Body**: Multipart `file` field OR JSON `{ dataUrl: "data:image/...;base64,...", prefix?: string }`
@@ -381,7 +355,8 @@ page.tsx (Server Component)
 - Formatted printable tailoring slip with shop branding
 - CSS `@media print` rules hide non-print elements
 - Shows measurements grid, itemized billing, payment summary
-- Generates a PDF from the complete receipt, including attached slip and design photos; supports device file sharing or download plus a WhatsApp draft
+- Generates a PDF from the complete receipt, including attached slip and design photos, using `html2canvas-pro` and `jspdf`
+- Sends the PDF directly to the order's saved WhatsApp number through `/api/orders/[id]/receipt`; download and print remain available
 
 ---
 
@@ -482,6 +457,15 @@ Opens `https://wa.me/<91phone>?text=<encoded-message>` in new tab.
 - Badges: `rounded-full px-2.5 py-0.5 text-[11px] font-semibold`
 - Stage badges use `STAGE_BADGE` color map per status
 
+### Mobile-First Responsive Requirement
+- This is a mobile-first app used by boutique staff on phones. Every new or changed user-facing feature must remain fully usable at narrow phone widths; responsiveness is a release requirement, not optional polish.
+- Follow Tailwind's mobile-first approach: base classes must work on small screens, then use `sm:`, `md:`, and `lg:` to progressively enhance wider layouts.
+- Keep forms, dialogs/drawers, navigation, cards, buttons, images, measurements, and billing readable and reachable on a phone. Allow appropriate wrapping/stacking and keep modal content and primary actions within the viewport.
+- Do not hide important content or controls to fix mobile layout. Give tables and wide boards an intentional compact or scrollable treatment.
+- After every UI change, check the page and each affected interactive surface at **360×800**, **390×844**, **768×1024**, and a desktop viewport such as **1366×768**. Include relevant open dialogs/drawers and the changed workflow, not only the initial page.
+- At each viewport, check for document-level horizontal overflow, clipped or overlapping content, inaccessible primary actions, unreadable text, overflowing images, and unusable input controls. Fix regressions before finishing.
+- Prefer a real browser at the target viewport sizes. If browser validation is unavailable, inspect responsive classes/layout carefully and state that runtime viewport verification was not performed; do not claim a responsive check passed without measuring it.
+
 ---
 
 ## 12. Conventions & Patterns for Adding Features
@@ -508,11 +492,20 @@ Opens `https://wa.me/<91phone>?text=<encoded-message>` in new tab.
 4. Follow the design system colors/patterns above
 5. Wire into `BoutiqueApp.tsx` (state + render + modal/drawer management)
 6. For modals: use React `key` prop for re-initialization instead of `useEffect` reset
+7. Verify mobile responsiveness at every viewport listed in [Mobile-First Responsive Requirement](#mobile-first-responsive-requirement), including the new component's open/active state
 
 ### Important ESLint Rules
 - **No `setState` in `useEffect`** (`react-hooks/set-state-in-effect`): Initialize state from props directly, use `key` prop on modals
 - **No `<img>` in Next.js** (`@next/next/no-img-element`): Use `next/image` or add eslint-disable comment for user-uploaded images
 - **No unused variables**: Prefix with `_` if intentionally unused
+
+### UI Change Validation
+For every UI feature or layout update:
+1. Run through the changed user journey in a browser at 360×800, 390×844, 768×1024, and 1366×768.
+2. Measure `document.documentElement.scrollWidth` against the viewport width at each size; there must be no unexpected horizontal page scrolling.
+3. Open and inspect any affected modal, drawer, menu, or other interactive state on mobile sizes.
+4. Confirm essential details and actions remain visible, text wraps, and controls can be comfortably used without clipping or overlap.
+5. Fix any issues found before reporting the change complete.
 
 ### Next.js 16 Specifics
 - Root layout uses `LayoutProps<"/">` type
@@ -562,12 +555,7 @@ When the same customer comes again:
 
 ## 14. Seed Data
 
-Three sample orders created on first run (if DB is empty):
-1. **#679 — Neha Gupta** (9876543210): Anarkali Suit, Ready for Delivery, ₹1,700, verified
-2. **#680 — Priya Sharma** (9811223344): Bridal Padded Blouse, Stitching, ₹1,700
-3. **#681 — Aisha Khan** (9910456789): Kurti & Straight Pant, Cutting, ₹1,250
-
-Each has realistic Hindi+English measurements and billing items.
+No sample customer or order records are created. New numeric IDs are allocated with atomic counters in the settings table.
 
 ---
 
@@ -580,7 +568,7 @@ Each has realistic Hindi+English measurements and billing items.
 | OCR timeout / AbortError | 15s timeout; AbortError is retryable, next model in chain is tried |
 | PowerShell `&&` invalid | Use `;` or `; if ($LASTEXITCODE -eq 0) { }` instead |
 | Turbopack tracing warning | Add `/*turbopackIgnore: true*/` before `fs.readFileSync` path |
-| No `@types/node` for `node:sqlite` | Custom declarations at `src/types/node-sqlite.d.ts` |
+| AWS resource access denied | Verify the configured table/bucket names, region, and IAM permissions |
 | `setState` in `useEffect` ESLint error | Use `key` prop on modal components for re-initialization |
 
 ---
@@ -608,10 +596,11 @@ Each has realistic Hindi+English measurements and billing items.
 | Add a new order status/stage | `src/lib/types.ts` (OrderStatus, ORDER_STAGES), `src/components/BoutiqueApp.tsx` (STAGE_BADGE) |
 | Change OCR prompt | `src/app/api/ocr/route.ts` → `buildOcrPrompt()` |
 | Add a new API endpoint | `src/app/api/<route>/route.ts`, `src/lib/db.ts` (if DB needed) |
-| Add a new DB table | `src/lib/db.ts` → `initSchema()`, `src/lib/types.ts` |
+| Add a new DB table | Provision it in AWS, update `.env.example` and `src/lib/db-dynamodb.ts` |
 | Modify the dashboard UI | `src/components/BoutiqueApp.tsx` |
 | Change WhatsApp message format | `src/lib/types.ts` → `buildWhatsAppMessage()` |
 | Modify print receipt layout | `src/components/PrintReceiptModal.tsx` |
+| Send receipt PDF via WhatsApp Cloud API | `src/components/PrintReceiptModal.tsx`, `src/app/api/orders/[id]/receipt/route.ts`, server environment variables |
 | Change theme colors | `src/app/globals.css` (CSS vars), component files (Tailwind classes) |
-| Update shop default settings | `src/lib/db.ts` → `initSchema()` defaults |
-| Add customer fields | `src/lib/types.ts` (CustomerSummary), `src/lib/db.ts` (customers table + migration), `src/components/CustomerDetailDrawer.tsx` |
+| Update shop default settings | `src/lib/db-dynamodb.ts` → `DEFAULT_SETTINGS` |
+| Add customer fields | `src/lib/types.ts` (`CustomerSummary`), `src/lib/db-dynamodb.ts`, `src/components/CustomerDetailDrawer.tsx` |

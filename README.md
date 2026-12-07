@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BoutiqueFlow
 
-## Getting Started
+BoutiqueFlow is a tailoring order and customer manager built with Next.js. Orders, customers, and shop settings are stored in AWS DynamoDB. Uploaded slip and design images are stored in a private AWS S3 bucket.
 
-First, run the development server:
+## Local development
+
+Requirements: Node.js 22.13 or newer.
+
+```bash
+npm install
+```
+
+Copy `.env.example` to `.env.local`, configure the AWS settings below, and then start the app:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app requires DynamoDB and S3 configuration in every environment; it does not fall back to local files or another database. Keep `.env.local` private and never commit credentials.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configure DynamoDB
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Create three DynamoDB tables in the AWS region you will use:
 
-## Learn More
+| Environment variable | Table partition key | Purpose |
+|---|---|---|
+| `DYNAMODB_ORDERS_TABLE` | `id` (Number) | Boutique orders |
+| `DYNAMODB_CUSTOMERS_TABLE` | `id` (Number) | Customers |
+| `DYNAMODB_SETTINGS_TABLE` | `key` (String) | Shop settings and ID counters |
 
-To learn more about Next.js, take a look at the following resources:
+Set `AWS_REGION` to the region containing these tables. The AWS SDK uses the standard credential provider chain, so prefer an IAM role for hosted deployments or a local AWS profile for development. The application's AWS identity needs `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, and `Scan` access to these tables.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Configure S3 image storage
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Create a private S3 bucket and set `S3_BUCKET`. Use the same `AWS_REGION` as the bucket. Grant the application's AWS identity `s3:GetObject` and `s3:PutObject` access to the bucket. Image reads are proxied through `/api/files/`, so the bucket does not need public access or browser CORS rules.
 
-## Deploy on Vercel
+## Deploy to Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Add `AWS_REGION`, all three `DYNAMODB_*_TABLE` values, and `S3_BUCKET` to the Vercel environment configuration for each deployment target. Configure AWS credentials through an IAM role or the AWS credential provider supported by the deployment environment. If using Gemini OCR, also set `GEMINI_API_KEY`. Redeploy after saving environment variables.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Existing data
+
+The app does not automatically migrate existing SQLite or Supabase records, or previously stored local images, into DynamoDB and S3. Back up and migrate any existing data separately before switching production traffic.
